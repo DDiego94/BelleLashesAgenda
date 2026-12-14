@@ -656,27 +656,31 @@ input.bad{border-color:#e0577f}
     if (!btn) return;
     const idx = A.findIndex((t) => t.id === btn.dataset.del);
     if (idx < 0) return;
-    lastDeleted = { item: A[idx], index: idx };
+    const deleted = { type: "appointment", item: A[idx], index: idx };
     A.splice(idx, 1);
     if (!saveA()) {
-      A.splice(idx, 0, lastDeleted.item);
-      lastDeleted = null;
+      A.splice(idx, 0, deleted.item);
       return;
     }
+    lastDeleted = deleted;
     renderAll();
-    showToast(`Turno de ${firstName(lastDeleted.item.client)} eliminado`);
+    showToast(`Turno de ${firstName(lastDeleted.item.client)} eliminado`, true);
   });
   $("#undoBtn").onclick = () => {
     if (!lastDeleted) return;
     const deleted = lastDeleted;
-    A.splice(deleted.index, 0, deleted.item);
-    if (!saveA()) {
-      A.splice(deleted.index, 1);
+    const items = deleted.type === "treatment" ? T : A;
+    items.splice(deleted.index, 0, deleted.item);
+    const saved = deleted.type === "treatment" ? saveT() : saveA();
+    if (!saved) {
+      items.splice(deleted.index, 1);
       return;
     }
     lastDeleted = null;
     renderAll();
+    clearTimeout(toastTimer);
     $("#toast").classList.remove("show");
+    $("#undoBtn").hidden = true;
   };
 
   /* ---------- delete treatment ---------- */
@@ -692,15 +696,22 @@ input.bad{border-color:#e0577f}
       T.splice(idx, 0, removed);
       return;
     }
+    lastDeleted = { type: "treatment", item: removed, index: idx };
     renderAll();
-    showToast(`Tratamiento "${name}" eliminado`);
+    showToast(`Tratamiento "${name}" eliminado`, true);
   });
 
-  function showToast(msg) {
+  function showToast(msg, undoable = false) {
+    if (!undoable) lastDeleted = null;
+    $("#undoBtn").hidden = !undoable;
     $("#toastMsg").textContent = msg;
     $("#toast").classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => $("#toast").classList.remove("show"), 4200);
+    toastTimer = setTimeout(() => {
+      $("#toast").classList.remove("show");
+      $("#undoBtn").hidden = true;
+      lastDeleted = null;
+    }, 4200);
   }
 
   /* ---------- new treatment modal ---------- */
