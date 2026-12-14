@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#e98aa5">
+  <meta name="description" content="Agenda local de turnos y tratamientos de Belle Lashes.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Belle Lashes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>Belle Lashes · Mi agenda</title>
+  <style>
+:root{
+  --bg:#fdf3f5;
+  --card:#ffffff;
+  --ink:#4a3840;
+  --muted:#9d8891;
+  --line:#f1e3e7;
+  --rose:#e98aa5;
+  --rose-deep:#b8456e;
+  --rose-soft:#fde6ed;
+  --display:"Trebuchet MS", system-ui, sans-serif;
+  --text:system-ui, -apple-system, "Segoe UI", sans-serif;
+  --shadow:0 18px 40px -22px rgba(140,70,95,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:var(--text);color:var(--ink);min-height:100vh;
+  background:
+    radial-gradient(900px 500px at 0% -10%, #fde4ec 0%, transparent 60%),
+    radial-gradient(800px 500px at 110% 110%, #e7f2ea 0%, transparent 60%),
+    var(--bg);
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;padding:28px 32px 0}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{width:52px;height:52px;flex:none}
+.brand h1{font-family:var(--display);font-weight:700;font-size:38px;line-height:1;margin:0;letter-spacing:-.01em}
+.brand p{margin:4px 0 0;color:var(--muted);font-weight:600;font-size:15px}
+.head-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{
+  background:var(--card);border-radius:999px;padding:9px 16px 9px 10px;
+  display:flex;align-items:center;gap:10px;box-shadow:0 6px 18px -14px rgba(140,70,95,.5);
+  font-size:14px;font-weight:700;color:var(--muted);
+}
+.stat b{font-family:var(--display);font-size:20px;color:var(--ink);font-weight:600}
+.stat i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--rose-soft)}
+.stat i svg{width:16px;height:16px}
+
+/* ---------- layout ---------- */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;padding:24px 32px 48px;align-items:start}
+.card{background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:24px;min-width:0}
+.tr-card{grid-column:1 / -1}
+
+/* ---------- buttons ---------- */
+.icon-btn{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:#fff;display:grid;place-items:center;transition:background .15s,border-color .15s}
+.icon-btn:hover{background:var(--rose-soft);border-color:#f5c3d2}
+.icon-btn svg{width:18px;height:18px}
+.ghost-pill{height:42px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:14px}
+.ghost-pill:hover{background:var(--rose-soft);border-color:#f5c3d2}
+.primary{
+  width:100%;margin-top:18px;height:50px;border:0;border-radius:999px;background:var(--rose);color:#fff;
+  font-weight:800;font-size:15px;box-shadow:0 12px 22px -14px var(--rose-deep);transition:background .15s;
+}
+.primary:hover{background:#dd7795}
+.primary:disabled{background:#f0d3dc;box-shadow:none;cursor:not-allowed}
+.primary.big{width:auto;padding:0 22px;margin:0;height:46px;white-space:nowrap}
+.ghost{height:46px;padding:0 20px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:15px}
+.ghost:hover{background:#faf5f6}
+
+/* ---------- calendar ---------- */
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.cal-head h2{font-family:var(--display);font-weight:600;font-size:30px;margin:0}
+.nav{display:flex;gap:8px;align-items:center}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.weekdays{margin-bottom:8px}
+.weekdays span{text-align:center;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.day{
+  min-height:86px;border:1.5px solid transparent;border-radius:18px;background:#fcf8f9;
+  padding:8px 8px 7px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  text-align:left;transition:background .15s,border-color .15s;min-width:0;
+}
+.day:hover{background:var(--rose-soft)}
+.day.out{opacity:.4}
+.day .num{font-family:var(--display);font-weight:600;font-size:17px;line-height:1;width:28px;height:28px;display:grid;place-items:center;border-radius:50%}
+.day.today .num{background:var(--ink);color:#fff}
+.day.sel{border-color:var(--rose);background:#fff0f5}
+.day.sel .num{color:var(--rose-deep)}
+.day.today.sel .num{background:var(--rose-deep);color:#fff}
+.pills{display:flex;flex-direction:column;gap:3px;width:100%;margin-top:2px}
+.pill{font-size:11.5px;font-weight:700;line-height:1.2;padding:3px 7px;border-radius:8px;background:var(--c);color:#4a3840;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{font-size:11px;font-weight:800;color:var(--muted);padding-left:4px}
+.dots{display:none;gap:4px;margin-top:auto}
+.dots span{width:7px;height:7px;border-radius:50%;background:var(--c)}
+
+/* ---------- day panel ---------- */
+.side{position:sticky;top:24px}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--rose-deep);margin:0}
+.day-title{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.1;margin:6px 0 18px}
+.list{display:flex;flex-direction:column;gap:10px;min-height:120px}
+.turno{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:start;background:var(--c);border-radius:20px;padding:14px 12px 14px 14px}
+.turno .time{font-family:var(--display);font-weight:600;font-size:20px;line-height:1;padding-top:2px}
+.turno .time small{display:block;font-family:var(--text);font-size:12px;font-weight:700;color:#7c6670;margin-top:5px}
+.turno .who{font-weight:800;font-size:16px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turno .what{font-size:13.5px;font-weight:600;color:#6d5862;margin:3px 0 0}
+.turno .note{font-size:13px;color:#7c6670;margin:6px 0 0;font-style:italic}
+.del{width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.7);display:grid;place-items:center;color:#7c6670;flex:none}
+.del:hover{background:#fff;color:var(--rose-deep)}
+.del svg{width:14px;height:14px}
+.empty{text-align:center;padding:26px 12px;border:2px dashed #f0d3dc;border-radius:22px;color:var(--muted)}
+.empty svg{width:64px;height:64px;margin-bottom:6px}
+.empty p{margin:0;font-weight:700;font-size:15px}
+.empty small{font-size:13px;font-weight:600}
+
+/* ---------- treatments ---------- */
+.tr-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.tr-head h2{font-family:var(--display);font-weight:600;font-size:30px;margin:0}
+.tr-head p{margin:4px 0 0;color:var(--muted);font-weight:600;font-size:14px}
+.tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.tr-item{display:flex;align-items:center;gap:12px;background:var(--c);border-radius:18px;padding:12px 10px 12px 14px;min-width:0}
+.tr-item .info{flex:1;min-width:0}
+.tr-item .nm{font-weight:800;font-size:15px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr-item .dur{font-size:13px;font-weight:700;color:#6d5862;margin:2px 0 0}
+.tr-empty{border:2px dashed #f0d3dc;border-radius:22px;padding:28px 16px;text-align:center;color:var(--muted)}
+.tr-empty p{margin:0;font-weight:700;font-size:15px;color:var(--ink)}
+.tr-empty small{font-size:13px;font-weight:600}
+
+/* ---------- modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(74,56,64,.32);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+.overlay.open{display:flex;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{
+  width:100%;max-width:540px;max-height:calc(100vh - 40px);overflow:auto;
+  background:#fff;border-radius:30px;padding:26px 26px 22px;box-shadow:0 30px 60px -20px rgba(74,40,55,.45);
+  animation:pop .22s cubic-bezier(.2,.9,.3,1.2);
+}
+.sheet.small{max-width:460px}
+@keyframes pop{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.sheet-head h3{font-family:var(--display);font-weight:600;font-size:30px;margin:0}
+.sheet-sub{color:var(--muted);font-weight:600;font-size:14px;margin:0 0 18px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;min-width:0}
+.field label,.label{font-size:13px;font-weight:800;color:#7c6670}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input[type=text],input[type=date],select,textarea{
+  width:100%;border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;background:#fffdfd;
+  font-size:16px;font-weight:600;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+textarea{resize:vertical;min-height:70px}
+input:focus,select:focus,textarea:focus{border-color:var(--rose);box-shadow:0 0 0 4px var(--rose-soft)}
+input.bad{border-color:#e0577f}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chip{position:relative;min-width:0}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{
+  display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;
+  min-height:44px;padding:8px;border-radius:14px;border:1.5px solid var(--line);
+  font-size:13.5px;font-weight:800;background:#fff;line-height:1.15;transition:all .15s;
+}
+.chip span::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.chip:hover span{border-color:#f5c3d2}
+.chip input:checked + span{border-color:var(--rose);background:var(--rose-soft);color:var(--rose-deep)}
+.chip input:focus-visible + span{box-shadow:0 0 0 4px var(--rose-soft)}
+.no-tr{border:2px dashed #f0d3dc;border-radius:16px;padding:14px;font-size:14px;font-weight:700;color:var(--muted);text-align:center}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatch{position:relative}
+.swatch input{position:absolute;opacity:0;pointer-events:none}
+.swatch span{display:block;width:36px;height:36px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line);transition:box-shadow .15s}
+.swatch input:checked + span{box-shadow:0 0 0 2.5px var(--rose-deep)}
+.swatch input:focus-visible + span{box-shadow:0 0 0 4px var(--rose-soft)}
+.err{min-height:18px;color:var(--rose-deep);font-size:14px;font-weight:700;margin:-4px 0 10px}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);
+  background:var(--ink);color:#fff;border-radius:999px;padding:12px 12px 12px 20px;
+  display:flex;align-items:center;gap:14px;font-weight:700;font-size:14.5px;
+  box-shadow:0 16px 30px -14px rgba(0,0,0,.45);transition:transform .25s cubic-bezier(.2,.9,.3,1.1);z-index:30;
+}
+.toast.show{transform:translate(-50%,0)}
+.toast:not(.show){opacity:0;pointer-events:none}
+.toast button{border:0;background:var(--rose);color:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:14px}
+
+/* ---------- mobile-only pieces ---------- */
+.wk,.tabbar,.fab,.tr-mobile-add{display:none}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:1fr;padding:20px 20px 40px}
+  .side{position:static}
+  .top{padding:22px 20px 0}
+}
+@media (max-width:640px){
+  .top-add{display:none}
+  .day{min-height:58px;padding:6px 4px;border-radius:14px;align-items:center}
+  .day .num{font-size:15px;width:26px;height:26px}
+  .pills{display:none}
+  .dots{display:flex;justify-content:center;flex-wrap:wrap;max-width:100%}
+  .weekdays,.days{gap:5px}
+  .weekdays span{font-size:10.5px;letter-spacing:.02em}
+  .card{padding:18px;border-radius:24px}
+  .cal-head h2{font-size:24px}
+  .brand h1{font-size:30px}
+  .brand svg{width:42px;height:42px}
+  .stats{width:100%}
+  .stat{flex:1 1 0;min-width:0;justify-content:center;padding:8px 10px;gap:7px;white-space:nowrap}
+  .stat span{font-size:13px}
+  .stat:last-child{flex-basis:100%}
+  .row2{grid-template-columns:1fr}
+  .chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sheet{padding:22px 18px 18px;border-radius:26px}
+  .sheet-head h3{font-size:26px}
+  .cal-head .ghost-pill{padding:0 12px}
+  .day-title{font-size:26px}
+  .tr-head h2{font-size:26px}
+  .tr-grid{grid-template-columns:1fr}
+
+  body{padding-bottom:104px}
+  .top{padding:20px 18px 0}
+  .main{padding:18px 16px 24px}
+  .tr-card{grid-column:auto}
+
+  .tabbar{
+    display:flex;position:fixed;left:12px;right:12px;bottom:14px;height:70px;z-index:15;
+    background:#fff;border-radius:999px;padding:7px;gap:4px;align-items:center;
+    box-shadow:0 20px 40px -16px rgba(140,70,95,.55);
+  }
+  .tab{flex:1;height:100%;border:0;background:transparent;border-radius:999px;font-weight:800;font-size:14px;color:var(--muted);transition:background .15s,color .15s;padding:0 4px}
+  .tab.on{background:var(--rose-soft);color:var(--rose-deep)}
+  .fab{
+    display:grid;place-items:center;width:56px;height:56px;border-radius:50%;border:0;flex:none;
+    background:var(--rose);color:#fff;box-shadow:0 10px 20px -10px var(--rose-deep);
+  }
+  .fab svg{width:24px;height:24px}
+
+  .wk{display:block;margin-bottom:16px}
+  .wk-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .wk-head span{font-family:var(--display);font-weight:600;font-size:18px}
+  .wk-btn{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:20px;line-height:1;color:var(--ink)}
+  .wk-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .wk-day{border:0;border-radius:18px;background:#fcf8f9;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .wk-day small{font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .wk-day b{font-family:var(--display);font-weight:600;font-size:17px;line-height:1}
+  .wk-day i{width:6px;height:6px;border-radius:50%;background:var(--rose);visibility:hidden}
+  .wk-day.has i{visibility:visible}
+  .wk-day.today b{box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:50%;width:28px;height:28px;display:grid;place-items:center}
+  .wk-day.sel{background:var(--rose);color:#fff}
+  .wk-day.sel small{color:#fff}
+  .wk-day.sel i{background:#fff}
+  .wk-day.sel.today b{box-shadow:inset 0 0 0 1.5px #fff}
+  .tr-mobile-add{display:block;width:100%;margin-bottom:14px}
+
+  .toast{bottom:100px;width:max-content;max-width:calc(100vw - 32px)}
+  .overlay{align-items:flex-end;padding:0}
+  .sheet{max-width:none;border-radius:28px 28px 0 0;max-height:92vh;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
+
+  /* one screen at a time */
+  body[data-tab="cal"] .side,
+  body[data-tab="cal"] .tr-card{display:none}
+  body[data-tab="day"] .cal-card,
+  body[data-tab="day"] .tr-card{display:none}
+  body[data-tab="trat"] .cal-card,
+  body[data-tab="trat"] .side{display:none}
+  body[data-tab="day"] .stats,
+  body[data-tab="trat"] .stats{display:none}
+  .side{position:static;padding-top:18px}
+  .side .wk{display:block}
+  .side .list{min-height:0}
+  .side .primary{display:none}
+}
+</style>
+ </head>
+ <body data-tab="cal">
+  <header class="top">
+   <div class="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+     <g fill="#f7b3c7">
+      <circle cx="32" cy="16" r="12" /><circle cx="48" cy="32" r="12" /> <circle cx="32" cy="48" r="12" /><circle cx="16" cy="32" r="12" />
+     </g>
+     <circle cx="32" cy="32" r="9" fill="#fff6d8" /> <circle cx="32" cy="32" r="5" fill="#f2b84b" />
+    </svg>
+    <div>
+     <h1>Mi agenda</h1>
+     <p>Turnos de estética</p>
+    </div>
+   </div>
+   <div class="head-right">
+    <div class="stats" id="stats"></div>
+    <button class="primary big top-add" id="addBtnTop">+ Nuevo turno</button>
+   </div>
+  </header>
+  <main class="main">
+   <section class="card cal-card" aria-label="Calendario">
+    <div class="cal-head">
+     <h2 id="monthTitle"></h2>
+     <div class="nav">
+      <button class="ghost-pill" id="todayBtn">Hoy</button> <button class="icon-btn" id="prevBtn" aria-label="Mes anterior"> 
+       <svg viewBox="0 0 24 24" fill="none" stroke="#4a3840" stroke-width="2.2" stroke-linecap="round">
+        <path d="M15 18l-6-6 6-6" />
+       </svg> 
+      </button> <button class="icon-btn" id="nextBtn" aria-label="Mes siguiente"> 
+       <svg viewBox="0 0 24 24" fill="none" stroke="#4a3840" stroke-width="2.2" stroke-linecap="round">
+        <path d="M9 18l6-6-6-6" />
+       </svg> 
+      </button>
+     </div>
+    </div>
+    <div class="weekdays">
+     <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+    </div>
+    <div class="days" id="days"></div>
+   </section>
+   <aside class="card side" aria-label="Turnos del día">
+    <div class="wk" aria-label="Semana">
+     <div class="wk-head">
+      <button class="wk-btn" id="wkPrev" aria-label="Semana anterior">‹</button> <span id="wkLabel"></span> <button class="wk-btn" id="wkNext" aria-label="Semana siguiente">›</button>
+     </div>
+     <div class="wk-days" id="wkDays"></div>
+    </div>
+    <p class="eyebrow" id="dayWeekday"></p>
+    <h2 class="day-title" id="dayTitle"></h2>
+    <div class="list" id="list"></div>
+    <button class="primary" id="addForDay">+ Agendar en este día</button>
+   </aside>
+   <section class="card tr-card" aria-label="Mis tratamientos">
+    <div class="tr-head">
+     <div>
+      <h2>Mis tratamientos</h2>
+      <p>Los servicios que hacés. Aparecen al agendar un turno.</p>
+     </div>
+    </div>
+    <button class="primary tr-mobile-add" id="addTrMobile">+ Nuevo tratamiento</button>
+    <div class="tr-grid" id="trList"></div>
+   </section>
+  </main>
+  <nav class="tabbar" aria-label="Pantallas">
+   <button class="tab on" data-tab="cal">Calendario</button> <button class="tab" data-tab="day">Día</button> <button class="tab" data-tab="trat">Tratamientos</button> <button class="fab" id="fab" aria-label="Nuevo turno"> 
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round">
+     <path d="M12 5v14M5 12h14" />
+    </svg> 
+   </button>
+  </nav>
+  <!-- Modal: nuevo turno -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+   <form class="sheet" id="form" novalidate>
+    <div class="sheet-head">
+     <h3 id="sheetTitle">Nuevo turno</h3>
+     <button type="button" class="icon-btn" data-close aria-label="Cerrar"> 
+      <svg viewBox="0 0 24 24" fill="none" stroke="#4a3840" stroke-width="2.2" stroke-linecap="round">
+       <path d="M6 6l12 12M18 6L6 18" />
+      </svg> 
+     </button>
+    </div>
+    <p class="sheet-sub">Elegí el tratamiento, la clienta y el horario.</p>
+    <div class="field">
+     <span class="label">Tratamiento</span>
+     <div id="chipsWrap"></div>
+    </div>
+    <div class="field">
+     <label for="client">Clienta</label> <input type="text" id="client" name="client" placeholder="Nombre y apellido" autocomplete="off" maxlength="60">
+    </div>
+    <div class="field">
+     <label for="dur">Duración</label> <select id="dur" name="dur"></select>
+    </div>
+    <div class="row2">
+     <div class="field">
+      <label for="date">Fecha</label> <input type="date" id="date" name="date">
+     </div>
+     <div class="field">
+      <label for="time">Hora</label> <select id="time" name="time"></select>
+     </div>
+    </div>
+    <div class="field">
+     <label for="notes">Notas <span style="font-weight:600;color:var(--muted)">(opcional)</span></label> <textarea id="notes" name="notes" placeholder="Color de esmalte, alergias, preferencias…" maxlength="240"></textarea>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="actions">
+     <button type="button" class="ghost" data-close>Cancelar</button> <button type="submit" class="primary big" id="saveTurno">Guardar turno</button>
+    </div>
+   </form>
+  </div>
+  <!-- Modal: nuevo tratamiento -->
+  <div class="overlay" id="trOverlay" role="dialog" aria-modal="true" aria-labelledby="trTitle">
+   <form class="sheet small" id="trForm" novalidate>
+    <div class="sheet-head">
+     <h3 id="trTitle">Nuevo tratamiento</h3>
+     <button type="button" class="icon-btn" data-close-tr aria-label="Cerrar"> 
+      <svg viewBox="0 0 24 24" fill="none" stroke="#4a3840" stroke-width="2.2" stroke-linecap="round">
+       <path d="M6 6l12 12M18 6L6 18" />
+      </svg> 
+     </button>
+    </div>
+    <p class="sheet-sub">Nombre, cuánto dura y un color para verlo en el calendario.</p>
+    <div class="field">
+     <label for="trName">Nombre del tratamiento</label> <input type="text" id="trName" placeholder="Ej: Lifting de pestañas" maxlength="40" autocomplete="off">
+    </div>
+    <div class="field">
+     <label for="trDur">Duración</label> <select id="trDur"></select>
+    </div>
+    <div class="field">
+     <span class="label">Color</span>
+     <div class="swatches" id="trSwatches"></div>
+    </div>
+    <p class="err" id="trErr" role="alert"></p>
+    <div class="actions">
+     <button type="button" class="ghost" data-close-tr>Cancelar</button> <button type="submit" class="primary big">Guardar tratamiento</button>
+    </div>
+   </form>
+  </div>
+  <div class="toast" id="toast" role="status">
+   <span id="toastMsg"></span> <button type="button" id="undoBtn">Deshacer</button>
+  </div>
+  <script>
+(() => {
+  const KEY_T = "agenda-tratamientos-v2";
+  const KEY_A = "agenda-turnos-v2";
+  const COLORS = ["#f8c3d3", "#cfe9d7", "#dcd0f5", "#ffe3b3", "#c4e3f6", "#fbd9cc", "#e4f5b8", "#fff1a8", "#bdeee6", "#f6cdb0", "#e9d3ef", "#bfd4f5"];
+  const DURS = [15, 30, 45, 60, 75, 90, 105, 120, 150, 180];
+
+  const $ = (s) => document.querySelector(s);
+  const pad = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseYmd = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const firstName = (n) => n.split(" ")[0];
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const durLabel = (m) => m < 60 ? `${m} min` : (m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} ${m === 60 ? "hora" : "horas"}`);
+  const byDateTime = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
+
+  const today = new Date();
+  const todayStr = ymd(today);
+  let storageErrorShown = false;
+  function reportStorageError() {
+    if (storageErrorShown) return;
+    storageErrorShown = true;
+    showToast("No se pudo acceder al almacenamiento local. Los cambios no se guardarán.");
+  }
+  function loadList(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || "[]");
+      if (!Array.isArray(value)) throw new TypeError("El almacenamiento no contiene una lista.");
+      return value;
+    } catch (e) {
+      reportStorageError();
+      return [];
+    }
+  }
+  function saveList(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) {
+      reportStorageError();
+      return false;
+    }
+  }
+  let T = loadT();           // tratamientos
+  let A = loadA();           // turnos
+  let selected = todayStr;
+  let view = new Date(today.getFullYear(), today.getMonth(), 1);
+  let lastDeleted = null;
+  let toastTimer = null;
+
+  function loadT() { return loadList(KEY_T); }
+  function loadA() { return loadList(KEY_A); }
+  function saveT() { return saveList(KEY_T, T); }
+  function saveA() { return saveList(KEY_A, A); }
+
+  function icon(name) {
+    const paths = {
+      calendar: '<rect x="3.5" y="5" width="17" height="15" rx="4" fill="none" stroke="#b8456e" stroke-width="2"/><path d="M8 3v4M16 3v4M3.5 10h17" stroke="#b8456e" stroke-width="2" stroke-linecap="round"/>',
+      spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="#e98aa5"/>',
+      clock: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="#b8456e" stroke-width="2"/><path d="M12 7.5V12l3 2" stroke="#b8456e" stroke-width="2" stroke-linecap="round"/>'
+    };
+    return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]}</svg>`;
+  }
+  const xIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  /* ---------- stats ---------- */
+  function renderStats() {
+    const monthKey = `${view.getFullYear()}-${pad(view.getMonth() + 1)}`;
+    const monthCount = A.filter((t) => t.date.startsWith(monthKey)).length;
+    const todayCount = A.filter((t) => t.date === todayStr).length;
+    const next = A.filter((t) => t.date >= todayStr).sort(byDateTime)[0];
+    const nextLabel = next ? `${firstName(next.client)} · ${next.time}` : "—";
+    $("#stats").innerHTML = `
+      <div class="stat"><i>${icon("calendar")}</i><span>Este mes</span><b>${monthCount}</b></div>
+      <div class="stat"><i>${icon("spark")}</i><span>Hoy</span><b>${todayCount}</b></div>
+      <div class="stat"><i>${icon("clock")}</i><span>Próximo</span><b style="font-size:16px;font-family:var(--text);font-weight:800">${esc(nextLabel)}</b></div>`;
+  }
+
+  /* ---------- calendar ---------- */
+  function renderCalendar() {
+    $("#monthTitle").textContent = cap(view.toLocaleDateString("es-AR", { month: "long", year: "numeric" }));
+    const y = view.getFullYear(), m = view.getMonth();
+    const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+    let html = "";
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(y, m, 1 - offset + i);
+      const s = ymd(d);
+      const items = A.filter((t) => t.date === s).sort(byDateTime);
+      const classes = ["day"];
+      if (d.getMonth() !== m) classes.push("out");
+      if (s === todayStr) classes.push("today");
+      if (s === selected) classes.push("sel");
+      const pills = items.slice(0, 2).map((t) =>
+        `<span class="pill" style="--c:${t.color}">${esc(t.time)} ${esc(firstName(t.client))}</span>`).join("");
+      const more = items.length > 2 ? `<span class="more">+${items.length - 2} más</span>` : "";
+      const dots = items.slice(0, 4).map((t) => `<span style="--c:${t.color}"></span>`).join("");
+      html += `<button class="${classes.join(" ")}" data-date="${s}" aria-label="${d.getDate()} de ${m + 1}, ${items.length} turnos">
+        <span class="num">${d.getDate()}</span>
+        <div class="pills">${pills}${more}</div>
+        <div class="dots">${dots}</div>
+      </button>`;
+    }
+    $("#days").innerHTML = html;
+  }
+
+  /* ---------- day panel ---------- */
+  function renderDay() {
+    const d = parseYmd(selected);
+    $("#dayWeekday").textContent = cap(d.toLocaleDateString("es-AR", { weekday: "long" }));
+    $("#dayTitle").textContent = cap(d.toLocaleDateString("es-AR", { day: "numeric", month: "long" }));
+    const items = A.filter((t) => t.date === selected).sort(byDateTime);
+    if (!items.length) {
+      $("#list").innerHTML = `
+        <div class="empty">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="26" fill="#fde6ed"/>
+            <path d="M32 14c4 7 4 13 0 18-4-5-4-11 0-18zM32 50c-4-7-4-13 0-18 4 5 4 11 0 18zM14 32c7-4 13-4 18 0-5 4-11 4-18 0zM50 32c-7 4-13 4-18 0 5-4 11-4 18 0z" fill="#f3a9bf"/>
+            <circle cx="32" cy="32" r="4.5" fill="#fff6d8"/>
+          </svg>
+          <p>Día libre</p>
+          <small>Sin turnos cargados para este día.</small>
+        </div>`;
+      return;
+    }
+    $("#list").innerHTML = items.map((t) => {
+      const endMin = toMin(t.time) + t.dur;
+      const end = pad(Math.floor(endMin / 60)) + ":" + pad(endMin % 60);
+      return `
+      <article class="turno" style="--c:${t.color}">
+        <div class="time">${esc(t.time)}<small>hasta ${end}</small></div>
+        <div style="min-width:0">
+          <p class="who">${esc(t.client)}</p>
+          <p class="what">${esc(t.name)}</p>
+          ${t.notes ? `<p class="note">${esc(t.notes)}</p>` : ""}
+        </div>
+        <button class="del" data-del="${t.id}" aria-label="Eliminar turno de ${esc(t.client)}" title="Eliminar">${xIcon}</button>
+      </article>`;
+    }).join("");
+  }
+
+  /* ---------- week strip (phone) ---------- */
+  function renderWeek() {
+    const d = parseYmd(selected);
+    const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+    const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+    $("#wkLabel").textContent = monday.toLocaleDateString("es-AR", { day: "numeric", month: "short" }) +
+      " – " + sunday.toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+    let html = "";
+    for (let i = 0; i < 7; i++) {
+      const x = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+      const s = ymd(x);
+      const cls = ["wk-day"];
+      if (A.some((t) => t.date === s)) cls.push("has");
+      if (s === todayStr) cls.push("today");
+      if (s === selected) cls.push("sel");
+      const letter = x.toLocaleDateString("es-AR", { weekday: "short" }).replace(".", "").slice(0, 2);
+      html += `<button class="${cls.join(" ")}" data-date="${s}" aria-label="${x.getDate()}"><small>${letter}</small><b>${x.getDate()}</b><i></i></button>`;
+    }
+    $("#wkDays").innerHTML = html;
+  }
+
+  /* ---------- treatments list ---------- */
+  function renderTreatments() {
+    if (!T.length) {
+      $("#trList").innerHTML = `
+        <div class="tr-empty" style="grid-column:1/-1">
+          <p>Todavía no cargaste tratamientos</p>
+          <small>Agregá los que hacés y después vas a poder elegirlos al agendar.</small>
+        </div>`;
+      return;
+    }
+    $("#trList").innerHTML = T.map((t) => `
+      <div class="tr-item" style="--c:${t.color}">
+        <div class="info">
+          <p class="nm">${esc(t.name)}</p>
+          <p class="dur">${durLabel(t.dur)}</p>
+        </div>
+        <button class="del" data-deltr="${t.id}" aria-label="Eliminar ${esc(t.name)}" title="Eliminar">${xIcon}</button>
+      </div>`).join("");
+  }
+
+  function renderAll() { renderStats(); renderCalendar(); renderDay(); renderWeek(); renderTreatments(); }
+
+  /* ---------- navigation ---------- */
+  const isPhone = () => window.matchMedia("(max-width: 640px)").matches;
+  function setTab(t) {
+    document.body.dataset.tab = t;
+    document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  document.querySelector(".tabbar").addEventListener("click", (e) => {
+    const b = e.target.closest(".tab");
+    if (b) setTab(b.dataset.tab);
+  });
+
+  $("#days").addEventListener("click", (e) => {
+    const btn = e.target.closest(".day");
+    if (!btn) return;
+    selected = btn.dataset.date;
+    const d = parseYmd(selected);
+    if (d.getMonth() !== view.getMonth() || d.getFullYear() !== view.getFullYear()) view = new Date(d.getFullYear(), d.getMonth(), 1);
+    renderAll();
+    if (isPhone()) setTab("day");
+  });
+  $("#wkDays").addEventListener("click", (e) => {
+    const b = e.target.closest(".wk-day");
+    if (!b) return;
+    selected = b.dataset.date;
+    const d = parseYmd(selected);
+    view = new Date(d.getFullYear(), d.getMonth(), 1);
+    renderAll();
+  });
+  const shiftWeek = (n) => {
+    const d = parseYmd(selected);
+    selected = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * n));
+    const nd = parseYmd(selected);
+    view = new Date(nd.getFullYear(), nd.getMonth(), 1);
+    renderAll();
+  };
+  $("#wkPrev").onclick = () => shiftWeek(-1);
+  $("#wkNext").onclick = () => shiftWeek(1);
+  $("#prevBtn").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderAll(); };
+  $("#nextBtn").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderAll(); };
+  $("#todayBtn").onclick = () => {
+    selected = todayStr;
+    view = new Date(today.getFullYear(), today.getMonth(), 1);
+    renderAll();
+  };
+
+  /* ---------- delete turno, with undo ---------- */
+  $("#list").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-del]");
+    if (!btn) return;
+    const idx = A.findIndex((t) => t.id === btn.dataset.del);
+    if (idx < 0) return;
+    lastDeleted = { item: A[idx], index: idx };
+    A.splice(idx, 1);
+    if (!saveA()) {
+      A.splice(idx, 0, lastDeleted.item);
+      lastDeleted = null;
+      return;
+    }
+    renderAll();
+    showToast(`Turno de ${firstName(lastDeleted.item.client)} eliminado`);
+  });
+  $("#undoBtn").onclick = () => {
+    if (!lastDeleted) return;
+    const deleted = lastDeleted;
+    A.splice(deleted.index, 0, deleted.item);
+    if (!saveA()) {
+      A.splice(deleted.index, 1);
+      return;
+    }
+    lastDeleted = null;
+    renderAll();
+    $("#toast").classList.remove("show");
+  };
+
+  /* ---------- delete treatment ---------- */
+  $("#trList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-deltr]");
+    if (!btn) return;
+    const idx = T.findIndex((t) => t.id === btn.dataset.deltr);
+    if (idx < 0) return;
+    const removed = T[idx];
+    const name = removed.name;
+    T.splice(idx, 1);
+    if (!saveT()) {
+      T.splice(idx, 0, removed);
+      return;
+    }
+    renderAll();
+    showToast(`Tratamiento "${name}" eliminado`);
+  });
+
+  function showToast(msg) {
+    $("#toastMsg").textContent = msg;
+    $("#toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("#toast").classList.remove("show"), 4200);
+  }
+
+  /* ---------- new treatment modal ---------- */
+  const trOverlay = $("#trOverlay");
+  const trForm = $("#trForm");
+  function openTr() {
+    trForm.reset();
+    $("#trDur").innerHTML = DURS.map((m) => `<option value="${m}" ${m === 60 ? "selected" : ""}>${durLabel(m)}</option>`).join("");
+    const used = T.map((t) => t.color);
+    const free = COLORS.filter((c) => !used.includes(c));
+    const defaultColor = free[0] || COLORS[T.length % COLORS.length];
+    $("#trSwatches").innerHTML = COLORS.map((c) => `
+      <label class="swatch" style="--c:${c}">
+        <input type="radio" name="color" value="${c}" ${c === defaultColor ? "checked" : ""}>
+        <span></span>
+      </label>`).join("");
+    $("#trErr").textContent = "";
+    $("#trName").classList.remove("bad");
+    trOverlay.classList.add("open");
+    setTimeout(() => $("#trName").focus(), 30);
+  }
+  function closeTr() { trOverlay.classList.remove("open"); }
+  $("#addTrMobile").onclick = openTr;
+  trOverlay.addEventListener("click", (e) => {
+    if (e.target === trOverlay || e.target.closest("[data-close-tr]")) closeTr();
+  });
+  trForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("#trName").value.trim();
+    const err = $("#trErr");
+    if (!name) {
+      err.textContent = "Ponele un nombre al tratamiento.";
+      $("#trName").classList.add("bad");
+      $("#trName").focus();
+      return;
+    }
+    if (T.some((t) => t.name.toLowerCase() === name.toLowerCase())) {
+      err.textContent = "Ya tenés un tratamiento con ese nombre.";
+      $("#trName").classList.add("bad");
+      return;
+    }
+    const color = trForm.querySelector("input[name=color]:checked").value;
+    T.push({ id: "tr" + Date.now().toString(36), name, dur: Number($("#trDur").value), color });
+    if (!saveT()) {
+      T.pop();
+      return;
+    }
+    closeTr();
+    renderAll();
+    showToast(`Tratamiento "${name}" guardado`);
+  });
+
+  /* ---------- new turno modal ---------- */
+  const overlay = $("#overlay");
+  const form = $("#form");
+
+  function buildFormOptions(selectedId) {
+    if (!T.length) {
+      $("#chipsWrap").innerHTML = `<div class="no-tr">Primero cargá un tratamiento en "Tratamientos".</div>`;
+    } else {
+      $("#chipsWrap").innerHTML = `<div class="chips">` + T.map((s, i) => `
+        <label class="chip" style="--c:${s.color}">
+          <input type="radio" name="service" value="${s.id}" ${s.id === selectedId || (!selectedId && i === 0) ? "checked" : ""}>
+          <span>${esc(s.name)}</span>
+        </label>`).join("") + `</div>`;
+    }
+    $("#saveTurno").disabled = !T.length;
+    $("#dur").innerHTML = DURS.map((m) => `<option value="${m}">${durLabel(m)}</option>`).join("");
+    let opts = "";
+    for (let mins = 9 * 60; mins <= 19 * 60 + 30; mins += 30) {
+      const t = pad(Math.floor(mins / 60)) + ":" + pad(mins % 60);
+      opts += `<option value="${t}">${t}</option>`;
+    }
+    $("#time").innerHTML = opts;
+  }
+
+  function openModal(date) {
+    form.reset();
+    buildFormOptions();
+    $("#date").value = date || selected;
+    $("#time").value = "10:00";
+    const first = T[0];
+    $("#dur").value = String(first ? first.dur : 60);
+    $("#err").textContent = T.length ? "" : "Antes de agendar, cargá al menos un tratamiento.";
+    $("#client").classList.remove("bad");
+    overlay.classList.add("open");
+    setTimeout(() => $("#client").focus(), 30);
+  }
+  function closeModal() { overlay.classList.remove("open"); }
+
+  $("#addBtnTop").onclick = () => openModal(selected);
+  $("#addForDay").onclick = () => openModal(selected);
+  $("#fab").onclick = () => openModal(selected);
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay || e.target.closest("[data-close]")) closeModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (trOverlay.classList.contains("open")) closeTr();
+    else if (overlay.classList.contains("open")) closeModal();
+  });
+
+  form.addEventListener("change", (e) => {
+    if (e.target.name === "service") {
+      const s = T.find((t) => t.id === e.target.value);
+      if (s) $("#dur").value = String(s.dur);
+    }
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const err = $("#err");
+    if (!T.length) { err.textContent = "Antes de agendar, cargá al menos un tratamiento."; return; }
+    const client = $("#client").value.trim();
+    const date = $("#date").value;
+    const time = $("#time").value;
+    const dur = Number($("#dur").value);
+    const chosen = form.querySelector("input[name=service]:checked");
+    const s = chosen && T.find((t) => t.id === chosen.value);
+
+    if (!s) { err.textContent = "Elegí un tratamiento."; return; }
+    if (!client) {
+      err.textContent = "Falta el nombre de la clienta.";
+      $("#client").classList.add("bad");
+      $("#client").focus();
+      return;
+    }
+    $("#client").classList.remove("bad");
+    if (!date) { err.textContent = "Elegí una fecha."; return; }
+
+    const start = toMin(time), end = start + dur;
+    const clash = A.find((t) => t.date === date && start < toMin(t.time) + t.dur && toMin(t.time) < end);
+    if (clash) {
+      err.textContent = `Ya hay un turno a las ${clash.time}. Probá otro horario.`;
+      return;
+    }
+
+    A.push({
+      id: "t" + Date.now().toString(36),
+      date, time, client, dur,
+      name: s.name, color: s.color,
+      notes: $("#notes").value.trim()
+    });
+    if (!saveA()) {
+      A.pop();
+      return;
+    }
+    selected = date;
+    const d = parseYmd(date);
+    view = new Date(d.getFullYear(), d.getMonth(), 1);
+    closeModal();
+    renderAll();
+    if (isPhone()) setTab("day");
+    showToast(`Turno de ${firstName(client)} guardado`);
+  });
+
+  renderAll();
+})();
+</script>
+ <script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((error) => {
+      console.error("No se pudo activar el modo sin conexión:", error);
+      document.querySelector("#toastMsg").textContent = "No se pudo activar el modo sin conexión.";
+      document.querySelector("#toast").classList.add("show");
+    });
+  });
+}
+ </script>
+ </body>
+</html>
